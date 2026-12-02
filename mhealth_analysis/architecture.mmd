@@ -1,0 +1,85 @@
+---
+title: mHealth APK Manifest Analysis Architecture
+---
+flowchart LR
+    analyst([Analyst])
+
+    subgraph entry["1 · Invocation"]
+        direction TB
+        cli["Command-line interface<br/><code>mhealth_analysis.cli</code>"]
+        checks["Validate archive paths<br/>and size limit"]
+        cli --> checks
+    end
+
+    subgraph intake["2 · Archive intake"]
+        direction TB
+        orchestrator["Analysis orchestrator<br/><code>analyze_archives</code>"]
+        zip_reader["Open ZIP archive<br/>enumerate .apk entries"]
+        apk_entry["APK entry"]
+        orchestrator --> zip_reader --> apk_entry
+    end
+
+    subgraph processing["3 · Per-APK processing"]
+        direction TB
+        size_check{"Within configured<br/>uncompressed-size limit?"}
+        stream["Stream entry in bounded blocks<br/>to temporary APK file"]
+        integrity["Compute SHA-256<br/>verify bytes read and size"]
+        parser["Parse APK manifest<br/>with Androguard"]
+        manifest_check{"Manifest valid<br/>and application present?"}
+        apk_entry --> size_check
+        size_check -- Yes --> stream --> integrity --> parser --> manifest_check
+    end
+
+    subgraph inspection["4 · Manifest inspection"]
+        direction TB
+        identity["Extract app identity<br/>package, version, SDK levels"]
+        permissions["Collect and categorize<br/>requested permissions"]
+        components["Review app components<br/>export status and permissions"]
+        settings["Inspect application settings<br/>backup, debug, cleartext, network config"]
+        findings["Derive review indicators<br/>from manifest evidence"]
+        identity --> findings
+        permissions --> findings
+        components --> findings
+        settings --> findings
+    end
+
+    subgraph outcomes["5 · Per-entry outcome"]
+        direction TB
+        analyzed["Analyzed APK<br/>in-memory evidence record"]
+        skipped["Skipped entry<br/>size-limit reason"]
+        failed["Failed analysis<br/>explicit error record"]
+        cleanup["Remove temporary APK file"]
+    end
+
+    analyst --> cli
+    checks --> orchestrator
+    manifest_check -- Yes --> identity
+    manifest_check -- Yes --> permissions
+    manifest_check -- Yes --> components
+    manifest_check -- Yes --> settings
+    manifest_check -- No --> failed
+    findings --> analyzed
+    analyzed --> cleanup
+    size_check -- No --> skipped
+    integrity -. on read, size, or archive error .-> failed
+    parser -. on parser error .-> failed
+    failed -. when a temporary file exists .-> cleanup
+
+    boundary["Security boundary: APKs are parsed as data; apps are never installed or executed."]
+    boundary -.-> parser
+
+    classDef actor fill:#142B4A,stroke:#142B4A,color:#FFFFFF,stroke-width:2px;
+    classDef stage fill:#EAF1F8,stroke:#52789A,color:#142B4A,stroke-width:1.5px;
+    classDef decision fill:#FFF4D6,stroke:#BD8A24,color:#523B0B,stroke-width:1.5px;
+    classDef inspect fill:#E8F4F1,stroke:#398777,color:#123D36,stroke-width:1.5px;
+    classDef result fill:#E7F1E8,stroke:#4D8555,color:#173B1D,stroke-width:1.5px;
+    classDef caution fill:#FCEBE8,stroke:#B75A4A,color:#5C241B,stroke-width:1.5px;
+    classDef note fill:#F3F4F6,stroke:#77808B,color:#303943,stroke-dasharray:4 3;
+
+    class analyst actor;
+    class cli,checks,orchestrator,zip_reader,apk_entry,stream,integrity,parser,identity stage;
+    class size_check,manifest_check decision;
+    class permissions,components,settings,findings inspect;
+    class analyzed,skipped result;
+    class failed caution;
+    class boundary note;

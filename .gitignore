@@ -1,0 +1,34 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+.venv/
+
+# Generated artifacts
+rules_export.txt
+loaded_rules.txt
+mhealth_analysis/reports/
+*.log
+Health Security.pdf
+Project_Plan.xlsx
+~$*.xlsx
+
+# Local datasets and downloaded tools
+Healthcare_APKs-*.zip
+_Healthcare_APKs/
+_Healthcare_APKs.macos_metadata
+mhealth_analysis/data/
+rclone_tmp/
+rclone_tool-*.zip
+
+# IDE
+.vscode/
+.idea/
+*.swp
+
+# OS
+.DS_Store
+Thumbs.db
