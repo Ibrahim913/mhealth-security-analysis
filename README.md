@@ -1,4 +1,4 @@
-# Illicit Supply Networks
+# mhealth project overview
 
 This repository primarily contains the Android mHealth security/privacy
 analysis pipeline. See [`mhealth_analysis/README.md`](mhealth_analysis/README.md)
